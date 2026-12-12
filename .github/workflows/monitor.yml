@@ -1,0 +1,33 @@
+name: DNS engel takibi
+on:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dns-monitor
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: .state
+          key: dns-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: dns-state-v1-
+      - name: DNS aracini hazirla
+        run: command -v dig || (sudo apt-get update -qq && sudo apt-get install -y dnsutils)
+      - name: Domaini kontrol et
+        env:
+          TARGET_DOMAIN: ${{ secrets.TARGET_DOMAIN }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: python3 monitor.py
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: .state
+          key: dns-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
