@@ -1,0 +1,52 @@
+DNS ENGEL TAKİP BOTU — KURULUM
+
+Bu paket hazırlanmıştır; henüz buluta kurulmamış ve otomatik izleme başlamamıştır.
+Resmi BTK karar sorgusu yapmaz. Tek operatör DNS'inin bilinen engel IP'sine
+yönlendirmesini kontrol eder. IP/SNI/URL engellerini ve bütün operatörleri kapsamaz.
+"DNS belirtisi yok" ifadesi "BTK kararı yok" veya "TR'de kesin açık" demek değildir.
+
+1. https://github.com/signup adresinden ücretsiz hesap oluştur.
+2. Yeni bir Public (herkese açık) depo oluştur: domain-engel-takip.
+   Standart GitHub-hosted runner'lar public depolarda ücretsizdir.
+3. Bu klasörün İÇERİĞİNİ depoya yükle. .github/workflows/monitor.yml dosyasını
+   da ekle; gizli .github klasörünün yüklemede atlanmadığını kontrol et.
+   ZIP'i tek dosya olarak yüklemek botu çalıştırmaz.
+4. Depoda Settings > Secrets and variables > Actions > New repository secret:
+   TARGET_DOMAIN = meritroyalcasino495.com
+   SLACK_WEBHOOK_URL = tip-kt için oluşturulan Slack webhook adresi
+   Webhook'u kodun içine veya public dosyaya koyma. Slack bağlantı ayarlarından
+   alıp doğrudan GitHub Secret alanına ekle. Pakette gerçek webhook bulunmaz.
+5. Actions > DNS engel takibi > Run workflow ile ilk kontrolü başlat.
+   En az 5 dakika sonra ikinci manuel kontrolü çalıştır. İki uyumlu ölçümden
+   sonra ilk Slack durum mesajı gelir. Bu ilk mesaj, kaynak ve Slack testidir.
+6. Otomatik kontroller yaklaşık 5 dakikada bir planlanmıştır. GitHub zamanlaması
+   gecikebilir; kesin 5 dakika veya anlık uyarı garantisi yoktur.
+7. GitHub ortamından operatör DNS'ine erişilemiyorsa kurulum testi başarısız
+   olur: sistem engel yok sonucu vermez. Bu ortamda çalıştığı doğrulanmadan
+   güvenilir otomatik takip var kabul etme.
+
+ÇALIŞMA
+- Her turda google.com'un normal, discord.com'un bilinen engel IP'si yanıtı
+  verebildiği sınanır. Kontrol domainlerinin durumu ileride değişirse kaynak
+  doğrulanamaz; Actions hataya düşer ve takip uyarlanmalıdır.
+- Tek hatalı DNS yanıtında alarm yok. İki ardışık uyumlu ölçüm gerekir.
+- Engel belirtisi oluşunca, kaybolunca veya ilk kurulumda Slack'e mesaj gider.
+- DNS sorgusu başarısızsa "engel yok" mesajı gönderilmez; Actions hata gösterir.
+  Actions hata e-postalarını açık tut; DNS hatası Slack'e ayrıca bildirilmez.
+- Durum GitHub cache'te tutulur. Cache silinirse iki kontrolden sonra yeniden
+  başlangıç mesajı gelebilir. Teslimat exactly-once garantisi yoktur.
+- Public depodaki cache'i gizli kabul etme; cache'te domain ve durum vardır,
+  webhook yoktur. Domain gizliliği gerekiyorsa private depo ve kota değerlendirilir.
+- Public depolarda 60 gün etkinlik olmazsa GitHub zamanlamayı durdurabilir.
+  Actions sayfasını düzenli kontrol et. Secret değiştirmek bu kuralı kaldırmaz.
+- Domain değişince TARGET_DOMAIN secret'ını güncelle.
+- Durdurmak için Actions > DNS engel takibi > ... > Disable workflow.
+
+YEREL TEST (PC'deki test bulutta çalıştığı anlamına gelmez)
+TARGET_DOMAIN=meritroyalcasino495.com python3 monitor.py --dry-run
+python3 -m unittest discover -s tests -v
+
+Kaynaklar:
+https://docs.github.com/en/actions/concepts/billing-and-usage
+https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows
+https://www.npmjs.com/package/btk-sorgu (DNS yaklaşımı; bu paket bağımlılık kullanmaz)
